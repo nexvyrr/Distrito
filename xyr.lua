@@ -1104,10 +1104,10 @@ local fpsPrev = {}
 
 local OFF_CLASS = {
 	ParticleEmitter = true, Beam = true, Trail = true, Fire = true, Smoke = true, Sparkles = true,
-	PointLight = true, SpotLight = true, SurfaceLight = true,
 	BloomEffect = true, DepthOfFieldEffect = true, SunRaysEffect = true, BlurEffect = true,
-	ColorCorrectionEffect = true,
 }
+
+local LIGHT_CLASS = { PointLight = true, SpotLight = true, SurfaceLight = true }
 
 local function walkTree(top, fn, alive)
 	local stack, n, visited = { top }, 1, 0
@@ -1129,24 +1129,20 @@ end
 
 local TUNE_CLASS = {
 	MeshPart = true, Part = true, UnionOperation = true, WedgePart = true,
-	SurfaceAppearance = true, Decal = true, Texture = true,
 }
 for cn in pairs(OFF_CLASS) do TUNE_CLASS[cn] = true end
+for cn in pairs(LIGHT_CLASS) do TUNE_CLASS[cn] = true end
 
 local function fpsTune(d)
 	local cn = d.ClassName
-	if OFF_CLASS[cn] then
+	if cn == "ParticleEmitter" then
 		if d.Enabled then d.Enabled = false end
-	elseif cn == "MeshPart" then
-		if d.CastShadow then d.CastShadow = false end
-		if d.RenderFidelity ~= Enum.RenderFidelity.Performance then d.RenderFidelity = Enum.RenderFidelity.Performance end
-		if d.Reflectance ~= 0 then d.Reflectance = 0 end
-	elseif cn == "SurfaceAppearance" then
-		local m = workspace:FindFirstChild("Map")
-		if m and d:IsDescendantOf(m) then d:Destroy() end
-	elseif cn == "Decal" or cn == "Texture" then
-		local m = workspace:FindFirstChild("Map")
-		if m and d:IsDescendantOf(m) and d.Transparency < 1 then d.Transparency = 1 end
+		if d.Rate ~= 0 then d.Rate = 0 end
+		d.Lifetime = NumberRange.new(0)
+	elseif OFF_CLASS[cn] then
+		if d.Enabled then d.Enabled = false end
+	elseif LIGHT_CLASS[cn] then
+		if d.Shadows then d.Shadows = false end
 	else
 		if d.CastShadow then d.CastShadow = false end
 		if d.Reflectance ~= 0 then d.Reflectance = 0 end
@@ -1156,10 +1152,7 @@ end
 local function fpsLighting()
 	save("GlobalShadows", function() return Lighting.GlobalShadows end)
 	if Lighting.GlobalShadows then Lighting.GlobalShadows = false end
-	pcall(function() Lighting.EnvironmentDiffuseScale = 0 end)
-	pcall(function() Lighting.EnvironmentSpecularScale = 0 end)
 	pcall(function() Lighting.ShadowSoftness = 0 end)
-	pcall(function() sethiddenproperty(Lighting, "Technology", Enum.Technology.Compatibility) end)
 	for _, e in ipairs(Lighting:GetChildren()) do
 		if OFF_CLASS[e.ClassName] then fpsTune(e) end
 	end
@@ -1177,7 +1170,6 @@ local function fpsLighting()
 		pcall(function() sethiddenproperty(terrain, "Decoration", false) end)
 	end
 	pcall(function() settings().Rendering.QualityLevel = Enum.QualityLevel.Level01 end)
-	pcall(function() settings().Rendering.MeshPartDetailLevel = Enum.MeshPartDetailLevel.Level04 end)
 end
 
 local function fpsOptionsApply(on)
@@ -1273,9 +1265,6 @@ local function perfTune(d)
 		d.Enabled = false
 	elseif PERF_LIGHT[cn] then
 		if d.Shadows then d.Shadows = false end
-	elseif cn == "MeshPart" then
-		if d.CastShadow then d.CastShadow = false end
-		if d.RenderFidelity ~= Enum.RenderFidelity.Performance then d.RenderFidelity = Enum.RenderFidelity.Performance end
 	elseif d:IsA("BasePart") then
 		if d.CastShadow then d.CastShadow = false end
 	end
